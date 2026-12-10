@@ -4,7 +4,7 @@ import React, { memo, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { Plus, Minus, Flame, Scale, Trash2 } from 'lucide-react';
 import { StorefrontProduct } from '@/types/storefront';
-import { resolveProductImageCandidates } from '@/lib/api';
+import { isDirectOptimizedImageUrl, resolveProductImageCandidates } from '@/lib/api';
 import { formatWeightGrams, isWeighedProduct } from '@/lib/weight';
 
 interface ProductCardProps {
@@ -69,7 +69,7 @@ function ProductCardInner({
           sizes="(max-width: 640px) 184px, 214px"
           quality={75}
           loading="lazy"
-          unoptimized={displayImageUrl.startsWith('data:')}
+          unoptimized={isDirectOptimizedImageUrl(displayImageUrl)}
           onError={() => {
             if (candidateIdx < imageCandidates.length - 1) {
               setCandidateIdx((prev) => prev + 1);

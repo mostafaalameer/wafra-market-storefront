@@ -18,7 +18,7 @@ if (r2PublicBaseUrl) {
 const nextConfig = {
   reactStrictMode: true,
   images: {
-    formats: ['image/avif', 'image/webp'],
+    formats: ['image/webp'],
     minimumCacheTTL: 86400,
     deviceSizes: [384, 480, 640, 750, 828, 1080],
     imageSizes: [64, 96, 128, 192, 256, 384],

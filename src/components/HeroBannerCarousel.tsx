@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import Image from 'next/image';
 import { ChevronLeft, Sparkles } from 'lucide-react';
 import { HeroPromoBanner } from '@/types/storefront';
+import { isDirectOptimizedImageUrl } from '@/lib/api';
 
 interface HeroBannerCarouselProps {
   banners: HeroPromoBanner[];
@@ -45,7 +46,7 @@ export function HeroBannerCarousel({
               : primaryUrl;
 
           const isLcpBanner = idx === 0;
-          const isDataUri = effectiveImgSrc.startsWith('data:');
+          const isDirectOptimized = isDirectOptimizedImageUrl(effectiveImgSrc);
 
           return (
             <div
@@ -72,7 +73,7 @@ export function HeroBannerCarousel({
                 priority={isLcpBanner}
                 loading={isLcpBanner ? undefined : 'lazy'}
                 fetchPriority={isLcpBanner ? 'high' : 'low'}
-                unoptimized={isDataUri}
+                unoptimized={isDirectOptimized}
                 onError={() => {
                   if (primaryUrl && !fallbackMap[primaryUrl]) {
                     setFallbackMap((prev) => ({ ...prev, [primaryUrl]: true }));

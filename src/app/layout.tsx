@@ -54,6 +54,20 @@ export default function RootLayout({
     '--brand-on-primary': brandTheme.onPrimary,
   } as React.CSSProperties;
 
+  const rawR2 = (
+    process.env.R2_PUBLIC_BASE_URL ||
+    process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL ||
+    ''
+  ).trim();
+  let r2Origin = '';
+  if (rawR2 && !rawR2.includes('pub-alamir-media.r2.dev')) {
+    try {
+      r2Origin = new URL(rawR2).origin;
+    } catch {
+      r2Origin = '';
+    }
+  }
+
   return (
     <html lang="ar" dir="rtl" className={cairo.variable} style={themeVars}>
       <head>
@@ -61,6 +75,12 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="theme-color" content={brandTheme.surface} />
         <link rel="manifest" href="/manifest.json" />
+        {r2Origin && (
+          <>
+            <link rel="preconnect" href={r2Origin} crossOrigin="anonymous" />
+            <link rel="dns-prefetch" href={r2Origin} />
+          </>
+        )}
       </head>
       <body className="min-h-[100svh] bg-brand-black text-brand-white antialiased selection:bg-brand-primary selection:text-brand-on-primary">
         {children}

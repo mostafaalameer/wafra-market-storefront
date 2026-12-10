@@ -16,6 +16,16 @@ export const R2_PUBLIC_BASE_URL = (
   process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL || ''
 ).replace(/\/+$/, '');
 
+export function isDirectOptimizedImageUrl(url?: string | null): boolean {
+  const clean = (url || '').trim();
+  if (!clean) return false;
+  if (clean.startsWith('data:')) return true;
+  const isR2Host =
+    clean.includes('.r2.dev/') ||
+    Boolean(R2_PUBLIC_BASE_URL && clean.startsWith(R2_PUBLIC_BASE_URL));
+  return isR2Host && /\.(webp|avif)(\?|$)/i.test(clean);
+}
+
 export const DEFAULT_LOYALTY_SETTINGS: LoyaltySettings = {
   id: 'default',
   isEnabled: true,

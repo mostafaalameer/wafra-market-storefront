@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import sharp from 'sharp';
 import { prisma } from '@/lib/server/prisma';
 import { getAdminSessionFromCookies } from '@/lib/server/adminAuth';
 import {
@@ -71,7 +72,34 @@ export async function POST(req: NextRequest) {
         : 'products';
 
     const override = await getDbR2Override();
-    const buffer = Buffer.from(await file.arrayBuffer());
+    const rawBuffer = Buffer.from(await file.arrayBuffer());
+    let buffer = rawBuffer;
+    let mimeType = file.type;
+
+    try {
+      const pipeline = sharp(rawBuffer).rotate();
+      if (folder === 'products') {
+        buffer = await pipeline
+          .flatten({ background: '#ffffff' })
+          .resize(480, 480, { fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 82, effort: 4 })
+          .toBuffer();
+      } else if (folder === 'banners') {
+        buffer = await pipeline
+          .resize(1200, 675, { fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 82, effort: 4 })
+          .toBuffer();
+      } else {
+        buffer = await pipeline
+          .resize(256, 256, { fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 85, effort: 4 })
+          .toBuffer();
+      }
+      mimeType = 'image/webp';
+    } catch {
+      buffer = rawBuffer;
+      mimeType = file.type;
+    }
 
     let matchedProduct: { id: string; barcode: string; name: string; imageUrls: string | null } | null = null;
     let finalSlug = slug || `asset-${Date.now()}`;
@@ -95,7 +123,7 @@ export async function POST(req: NextRequest) {
       folder,
       slug: finalSlug,
       buffer,
-      mimeType: file.type,
+      mimeType,
       dbOverride: override,
       preserveUnicodeSlug: folder === 'products',
       previousKeyToDelete,
