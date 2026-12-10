@@ -127,7 +127,11 @@ export async function GET(req: NextRequest) {
       count: filtered.length,
       data: filtered,
     });
-  } catch {
+  } catch (err) {
+    console.error(
+      '[/api/public/products] Database query error:',
+      err instanceof Error ? err.message : err
+    );
     return NextResponse.json(
       { success: false, message: 'تعذر جلب منتجات المتجر الإلكتروني من قاعدة البيانات' },
       { status: 500 }

@@ -187,7 +187,11 @@ export async function getInitialStorefrontData(): Promise<InitialStorefrontData>
       categories,
       source: 'live',
     };
-  } catch {
+  } catch (err) {
+    console.error(
+      '[storefrontData] Failed to load live storefront data from DB:',
+      err instanceof Error ? err.message : err
+    );
     return {
       config: DEFAULT_STOREFRONT_CONFIG,
       products: [],

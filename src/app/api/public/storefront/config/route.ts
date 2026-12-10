@@ -106,7 +106,11 @@ export async function GET() {
         footerText: setting?.footerText || 'جميع الحقوق محفوظة © وفرة ماركت',
       },
     });
-  } catch {
+  } catch (err) {
+    console.error(
+      '[/api/public/storefront/config] Database query error:',
+      err instanceof Error ? err.message : err
+    );
     return NextResponse.json(
       { success: false, message: 'تعذر جلب إعدادات المتجر الإلكتروني' },
       { status: 500 }
