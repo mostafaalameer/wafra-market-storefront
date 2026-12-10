@@ -1,0 +1,360 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CASHIER
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  INSTAPAY
+  MOBILE_WALLET
+  SPLIT
+  CREDIT
+}
+
+enum LoyaltyTransactionType {
+  EARN
+  REDEEM
+  ADJUST
+}
+
+enum WalletTransactionType {
+  CHANGE_DEPOSIT
+  PURCHASE_PAYMENT
+  REFUND_CREDIT
+}
+
+enum CreditTransactionType {
+  PURCHASE_DEBT
+  SETTLEMENT_PAYMENT
+  ADJUSTMENT
+}
+
+enum CashMovementType {
+  CASH_IN
+  CASH_OUT
+}
+
+enum OrderSource {
+  POS
+  ONLINE
+}
+
+enum FulfillmentType {
+  DELIVERY
+  PICKUP
+}
+
+enum OnlineOrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+model LoyaltySetting {
+  id                       String   @id @default("default")
+  isEnabled                Boolean  @default(true)
+  spendAmountPerPoint      Decimal  @default(10.00) @db.Decimal(10, 2)
+  redemptionPointsBlock    Int      @default(100)
+  redemptionDiscountAmount Decimal  @default(10.00) @db.Decimal(10, 2)
+  minPointsToRedeem        Int      @default(50)
+  maxDiscountCapPercent    Int      @default(50)
+  updatedAt                DateTime @updatedAt
+}
+
+model Customer {
+  id                  String               @id @default(uuid())
+  customerCode        Int                  @unique @default(autoincrement())
+  name                String?
+  phone               String               @unique
+  pointsBalance       Int                  @default(0)
+  walletBalance       Decimal              @default(0.00) @db.Decimal(10, 2)
+  creditLimit         Decimal              @default(0.00) @db.Decimal(10, 2)
+  creditBalance       Decimal              @default(0.00) @db.Decimal(10, 2)
+  totalSpent          Decimal              @default(0) @db.Decimal(10, 2)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  orders              Order[]
+  loyaltyTransactions LoyaltyTransaction[]
+  walletTransactions  WalletTransaction[]
+  creditTransactions  CreditTransaction[]
+
+  @@index([customerCode])
+  @@index([name])
+  @@index([phone])
+}
+
+model LoyaltyTransaction {
+  id          String                 @id @default(uuid())
+  customerId  String
+  customer    Customer               @relation(fields: [customerId], references: [id])
+  orderId     String?
+  order       Order?                 @relation(fields: [orderId], references: [id])
+  type        LoyaltyTransactionType
+  points      Int
+  amountValue Decimal                @default(0) @db.Decimal(10, 2)
+  description String?
+  createdAt   DateTime               @default(now())
+
+  @@index([customerId, createdAt(sort: Desc)])
+  @@index([orderId])
+}
+
+model WalletTransaction {
+  id           String                @id @default(uuid())
+  customerId   String
+  customer     Customer              @relation(fields: [customerId], references: [id])
+  orderId      String?
+  order        Order?                @relation(fields: [orderId], references: [id])
+  amount       Decimal               @db.Decimal(10, 2)
+  balanceAfter Decimal               @db.Decimal(10, 2)
+  type         WalletTransactionType
+  description  String?
+  createdAt    DateTime              @default(now())
+
+  @@index([customerId, createdAt(sort: Desc)])
+  @@index([orderId])
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  username  String   @unique
+  password  String
+  role      Role     @default(CASHIER)
+  createdAt DateTime @default(now())
+  shifts    Shift[]
+  orders    Order[]
+}
+
+model Product {
+  id                String         @id @default(uuid())
+  barcode           String         @unique
+  name              String
+  brand             String?        @default("عام")
+  category          String?        @default("عام")
+  description       String?
+  weightUnit           String?        @default("قطعة")
+  minWeightOrderAmount Decimal        @default(0.00) @db.Decimal(10, 2)
+  retailPrice          Decimal        @db.Decimal(10, 2)
+  isAvailableOnline Boolean        @default(false)
+  imageUrls         String?
+  minStockAlert     Int            @default(5)
+  batches           ProductBatch[]
+  orderItems        OrderItem[]
+  storefrontOffers  StorefrontOffer[]
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([name])
+  @@index([brand])
+  @@index([category])
+  @@index([isAvailableOnline])
+  @@index([updatedAt])
+}
+
+model ProductBatch {
+  id          String   @id @default(uuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id])
+  batchNumber String
+  costPrice   Decimal  @db.Decimal(10, 2)
+  quantity    Float
+  expiryDate  DateTime
+  createdAt   DateTime @default(now())
+
+  @@index([productId])
+  @@index([productId, quantity, expiryDate])
+  @@index([expiryDate])
+}
+
+model Shift {
+  id            String    @id @default(uuid())
+  cashierId     String
+  cashier       User      @relation(fields: [cashierId], references: [id])
+  startingCash  Decimal   @db.Decimal(10, 2)
+  actualEndCash Decimal?  @db.Decimal(10, 2)
+  expectedCash  Decimal?  @db.Decimal(10, 2)
+  discrepancy   Decimal?  @db.Decimal(10, 2)
+  openedAt      DateTime  @default(now())
+  closedAt      DateTime?
+  orders        Order[]
+  cashMovements CashMovement[]
+
+  @@index([cashierId])
+  @@index([cashierId, closedAt])
+  @@index([closedAt])
+}
+
+model Order {
+  id                      String               @id @default(uuid())
+  orderNumber             String               @unique
+  shiftId                 String
+  shift                   Shift                @relation(fields: [shiftId], references: [id])
+  cashierId               String
+  cashier                 User                 @relation(fields: [cashierId], references: [id])
+  customerId              String?
+  customer                Customer?            @relation(fields: [customerId], references: [id])
+  totalAmount             Decimal              @db.Decimal(10, 2)
+  paidAmount              Decimal              @default(0) @db.Decimal(10, 2)
+  changeGiven             Decimal              @default(0) @db.Decimal(10, 2)
+  changeDepositedToWallet Decimal              @default(0) @db.Decimal(10, 2)
+  walletAmountUsed        Decimal              @default(0) @db.Decimal(10, 2)
+  pointsEarned            Int                  @default(0)
+  pointsRedeemed          Int                  @default(0)
+  discountFromPoints      Decimal              @default(0) @db.Decimal(10, 2)
+  paymentMethod           PaymentMethod        @default(CASH)
+  creditAmount            Decimal              @default(0) @db.Decimal(10, 2)
+  partialPaymentMethod    PaymentMethod?
+  isReturned              Boolean              @default(false)
+  stockDeducted           Boolean              @default(true)
+  orderSource             OrderSource          @default(POS)
+  fulfillmentType         FulfillmentType      @default(DELIVERY)
+  orderStatus             OnlineOrderStatus    @default(DELIVERED)
+  deliveryAddress         String?
+  deliveryNotes           String?
+  deliveryFee             Decimal              @default(0) @db.Decimal(10, 2)
+  assignedDriver          String?
+  statusUpdatedAt         DateTime             @default(now())
+  items                   OrderItem[]
+  loyaltyTransactions     LoyaltyTransaction[]
+  walletTransactions      WalletTransaction[]
+  statusHistory           OrderStatusLog[]
+  createdAt               DateTime             @default(now())
+
+  @@index([shiftId])
+  @@index([cashierId])
+  @@index([customerId])
+  @@index([createdAt(sort: Desc)])
+  @@index([isReturned, createdAt(sort: Desc)])
+  @@index([orderSource, createdAt(sort: Desc)])
+  @@index([orderSource, orderStatus, createdAt(sort: Desc)])
+}
+
+model OrderStatusLog {
+  id        String            @id @default(uuid())
+  orderId   String
+  order     Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    OnlineOrderStatus
+  note      String?
+  updatedBy String?
+  createdAt DateTime          @default(now())
+
+  @@index([orderId, createdAt(sort: Desc)])
+}
+
+model StorefrontSetting {
+  id                    String   @id @default("default")
+  storeName             String   @default("وفرة ماركت - Wafra Market")
+  tagline               String?
+  isOpen                Boolean  @default(true)
+  openingHours          String   @default("يومياً من 8:00 صباحاً حتى 2:00 منتصف الليل")
+  deliveryFee           Decimal  @default(0.00) @db.Decimal(10, 2)
+  freeDeliveryThreshold Decimal  @default(0.00) @db.Decimal(10, 2)
+  minOrderAmount        Decimal  @default(0.00) @db.Decimal(10, 2)
+  deliveryEta           String   @default("30 - 45 دقيقة")
+  pickupEnabled         Boolean  @default(true)
+  pickupEta             String   @default("15 - 20 دقيقة")
+  storePickupAddress    String?
+  announcementEnabled   Boolean  @default(false)
+  announcementText      String?
+  whatsappNumber        String?
+  supportPhone          String?
+  logoUrl               String?
+  themePrimary          String   @default("#F97316")
+  themeSecondary        String   @default("#FB923C")
+  themeAccent           String   @default("#FBBF24")
+  r2PublicBaseUrl       String?
+  bannersJson           String?
+  deliveryZonesJson     String?
+  categoriesJson        String?
+  paymentMethodsJson    String?
+  footerText            String?
+  updatedAt             DateTime @updatedAt
+}
+
+model StorefrontOffer {
+  id              String   @id @default(uuid())
+  productId       String
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  title           String   @default("عرض خاص")
+  discountType    String   @default("PERCENT")
+  discountPercent Decimal? @db.Decimal(5, 2)
+  offerPrice      Decimal? @db.Decimal(10, 2)
+  startsAt        DateTime @default(now())
+  endsAt          DateTime
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([productId])
+  @@index([isActive, endsAt])
+}
+
+model OrderItem {
+  id        String  @id @default(uuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  quantity         Float
+  returnedQuantity Float   @default(0)
+  unitPrice Decimal @db.Decimal(10, 2)
+  costPrice Decimal @db.Decimal(10, 2)
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model CreditTransaction {
+  id           String                @id @default(uuid())
+  customerId   String
+  customer     Customer              @relation(fields: [customerId], references: [id])
+  orderId      String?
+  amount       Decimal               @db.Decimal(10, 2)
+  balanceAfter Decimal               @db.Decimal(10, 2)
+  type         CreditTransactionType
+  notes        String?
+  createdAt    DateTime              @default(now())
+
+  @@index([customerId, createdAt(sort: Desc)])
+}
+
+model CashMovement {
+  id        String           @id @default(uuid())
+  shiftId   String
+  shift     Shift            @relation(fields: [shiftId], references: [id])
+  type      CashMovementType
+  amount    Decimal          @db.Decimal(10, 2)
+  reason    String
+  cashierId String
+  createdAt DateTime         @default(now())
+
+  @@index([shiftId])
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  action       String
+  cashierId    String?
+  authorizedBy String?
+  details      String?
+  createdAt    DateTime @default(now())
+
+  @@index([action])
+  @@index([createdAt(sort: Desc)])
+}
+
+

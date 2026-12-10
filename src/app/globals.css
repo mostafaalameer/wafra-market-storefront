@@ -1,0 +1,186 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /**
+   * ==========================================================================
+   * 🎨 CENTRAL THEME VARIABLES (Fallback defaults; overridden by src/config/theme.ts)
+   * ==========================================================================
+   */
+  :root {
+    color-scheme: light;
+    accent-color: var(--brand-primary);
+    --brand-black: #F5F6F8;
+    --brand-surface: #FFFFFF;
+    --brand-border: #E2E6EC;
+    --brand-primary: #C2410C;
+    --brand-secondary: #B45309;
+    --brand-highlight: #9A3412;
+    --brand-muted: #525866;
+    --brand-white: #111827;
+    --brand-on-primary: #FFFFFF;
+  }
+
+  html {
+    direction: rtl;
+    font-family: var(--font-cairo), 'Cairo', 'Tajawal', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+    background-color: var(--brand-black);
+    color: var(--brand-white);
+  }
+
+  body {
+    background-color: var(--brand-black);
+    color: var(--brand-white);
+  }
+
+  /* Modern Web Guidance: High-contrast focus indicator */
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  button:focus-visible {
+    outline: 2.5px solid var(--brand-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* ============================================================================
+ * CENTRALIZED BRAND UTILITY CLASSES (All powered by CSS Variables!)
+ * ============================================================================ */
+.bg-brand-black { background-color: var(--brand-black); }
+.bg-brand-surface { background-color: var(--brand-surface); }
+.bg-brand-border { background-color: var(--brand-border); }
+.bg-brand-primary,
+.bg-brand-yellow,
+.bg-brand-orange { background-color: var(--brand-primary); }
+.bg-brand-secondary,
+.bg-brand-amber { background-color: var(--brand-secondary); }
+.bg-brand-highlight,
+.bg-brand-canary,
+.bg-brand-tangerine { background-color: var(--brand-highlight); }
+
+.text-brand-black { color: var(--brand-black); }
+.text-brand-on-primary { color: var(--brand-on-primary); }
+.text-brand-white { color: var(--brand-white); }
+.text-brand-muted { color: var(--brand-muted); }
+.text-brand-primary,
+.text-brand-yellow,
+.text-brand-orange { color: var(--brand-primary); }
+.text-brand-secondary,
+.text-brand-amber { color: var(--brand-secondary); }
+.text-brand-highlight,
+.text-brand-canary,
+.text-brand-tangerine { color: var(--brand-highlight); }
+
+.border-brand-border { border-color: var(--brand-border); }
+.border-brand-primary,
+.border-brand-yellow,
+.border-brand-orange { border-color: var(--brand-primary); }
+.border-brand-secondary,
+.border-brand-amber { border-color: var(--brand-secondary); }
+.border-brand-highlight,
+.border-brand-canary,
+.border-brand-tangerine { border-color: var(--brand-highlight); }
+
+.brand-cta-gradient {
+  background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-secondary) 100%);
+  color: var(--brand-on-primary);
+  box-shadow: 0 6px 18px -4px color-mix(in srgb, var(--brand-primary) 35%, transparent);
+}
+.brand-cta-gradient:hover {
+  background: linear-gradient(135deg, var(--brand-secondary) 0%, var(--brand-primary) 100%);
+}
+
+.brand-soft-badge {
+  background-color: color-mix(in oklab, var(--brand-primary) 11%, white);
+  color: var(--brand-highlight);
+  border-color: color-mix(in oklab, var(--brand-primary) 28%, white);
+}
+
+.brand-card-surface {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF7ED 100%);
+  border: 1px solid var(--brand-border);
+  box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.10);
+}
+
+/* Modern Web Guidance: Validate Input After Interaction (:user-invalid / :user-valid + fallback) */
+.form-control-modern:user-invalid,
+.form-control-modern.user-invalid-fallback {
+  border-color: #dc2626 !important;
+  background-color: rgba(220, 38, 38, 0.06) !important;
+}
+
+@media (forced-colors: active) {
+  .brand-cta-gradient,
+  .brand-soft-badge,
+  .brand-card-surface {
+    border: 1px solid CanvasText;
+  }
+}
+
+.form-control-modern:user-valid,
+.form-control-modern.user-valid-fallback {
+  border-color: var(--brand-primary) !important;
+}
+
+.form-control-modern:user-invalid + .field-error-msg,
+.form-control-modern.user-invalid-fallback + .field-error-msg {
+  display: flex;
+}
+
+.field-error-msg {
+  display: none;
+}
+
+/* Hide scrollbars cleanly on horizontal carousels & category pill rails */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Native Spring Animations */
+@keyframes springSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes springPop {
+  0% {
+    transform: scale(0.86);
+  }
+  65% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-spring-up {
+  animation: springSlideUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-spring-pop {
+  animation: springPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* Defer layout/paint work for strictly below-the-fold category rows */
+.category-row-deferred {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 310px;
+}

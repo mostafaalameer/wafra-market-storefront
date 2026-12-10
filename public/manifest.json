@@ -1,0 +1,23 @@
+{
+  "name": "وفرة ماركت - السوبرماركت الأونلاين",
+  "short_name": "وفرة ماركت",
+  "description": "تطبيق وفرة ماركت للتسوق أونلاين وتوصيل مقاضي البيت السريع مع استبدال نقاط الولاء ومحفظة الفكة",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar-EG",
+  "background_color": "#F5F6F8",
+  "theme_color": "#FFFFFF",
+  "categories": ["shopping", "food", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
+
