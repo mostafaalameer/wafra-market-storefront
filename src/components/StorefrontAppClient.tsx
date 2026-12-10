@@ -1080,7 +1080,8 @@ export function StorefrontAppClient({
               {/* C. Hero Offers Carousel (Cloudflare R2 Banners) */}
               {!debouncedSearch &&
                 !onlyOffersFilter &&
-                selectedCategory === 'الكل' && (
+                selectedCategory === 'الكل' &&
+                storeConfig.banners.length > 0 && (
                   <HeroBannerCarousel
                     banners={storeConfig.banners}
                     onBannerAction={handleBannerAction}
@@ -1246,6 +1247,23 @@ export function StorefrontAppClient({
                     ))}
                   </div>
                 ) : isDefaultHomeFeed ? (
+                  products.length === 0 ? (
+                    <div className="rounded-2xl border border-brand-border bg-brand-surface p-8 text-center space-y-3">
+                      <p className="font-extrabold text-brand-white text-sm">
+                        {apiSource === 'fallback'
+                          ? 'تعذر الاتصال بقاعدة البيانات حالياً'
+                          : 'لا توجد منتجات متاحة حالياً'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={loadStorefrontData}
+                        className="px-4 py-2 rounded-xl text-xs font-black brand-cta-gradient inline-flex items-center gap-1.5"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{apiSource === 'fallback' ? 'إعادة المحاولة' : 'تحديث'}</span>
+                      </button>
+                    </div>
+                  ) : (
                   <>
                     {/* Showcase 1: "عروض هذا الأسبوع" (2 rows × 2 cols = 4 cards) */}
                     {weeklyOffersProducts.length > 0 && (
@@ -1399,6 +1417,7 @@ export function StorefrontAppClient({
                       </div>
                     )}
                   </>
+                  )
                 ) : (
                   <>
                     {/* Filtered View Header (Search / Category / Offers) */}

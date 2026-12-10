@@ -2,8 +2,6 @@ import {
   ConfirmedOrderSummary,
   CreatePublicOrderPayload,
   CustomerLookupResponse,
-  FeaturedCategoryChip,
-  HeroPromoBanner,
   LoyaltySettings,
   PublicCustomerRecord,
   StorefrontConfigData,
@@ -35,57 +33,6 @@ export const STORE_LOCATIONS = [
   'المهندسين والدقي (35 دقيقة)',
 ];
 
-export const HERO_PROMO_BANNERS: HeroPromoBanner[] = [
-  {
-    id: 'banner-r2-1',
-    badge: 'خصم 20% 🔥',
-    title: 'مهرجان التوفير اليومي في وفرة ماركت',
-    subtitle: 'خصومات فورية حتى 20% على الألبان، الأرز، والجبن الطازجة اليوم',
-    imageUrl: 'https://pub-alamir-media.r2.dev/banners/daily-offers-16x9.webp',
-    fallbackImageUrl:
-      'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=80',
-    gradient: 'from-brand-black via-brand-surface to-brand-orange/40',
-    accentColor: 'bg-brand-orange text-brand-white',
-    ctaLabel: 'تسوق العروض الآن',
-    filterOffersOnly: true,
-  },
-  {
-    id: 'banner-r2-2',
-    badge: 'عرض اليوم ⚡',
-    title: 'منتجات الألبان والأجبان الطازجة',
-    subtitle: 'حليب جهينة وجبنة عبور لاند بأحدث تاريخ صلاحية وتوصيل سريع',
-    imageUrl: 'https://pub-alamir-media.r2.dev/banners/dairy-fresh-16x9.webp',
-    fallbackImageUrl:
-      'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=900&q=80',
-    gradient: 'from-brand-black via-brand-surface to-brand-amber/35',
-    accentColor: 'bg-brand-tangerine text-brand-black',
-    ctaLabel: 'تصفح الألبان والأجبان',
-    targetCategory: 'ألبان وأجبان',
-  },
-  {
-    id: 'banner-r2-3',
-    badge: 'محفظة الفكة والولاء 🎁',
-    title: 'استبدل نقاطك ورصيد الفكة أونلاين',
-    subtitle: 'كل 100 نقطة = 10 ج.م خصم فوري، أو ادفع مباشرة من رصيد محفظة الفكة',
-    imageUrl: 'https://pub-alamir-media.r2.dev/banners/loyalty-wallet-16x9.webp',
-    fallbackImageUrl:
-      'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=900&q=80',
-    gradient: 'from-brand-black via-brand-surface to-brand-orange/35',
-    accentColor: 'bg-brand-amber text-brand-black',
-    ctaLabel: 'استعلم عن رصيدك',
-  },
-];
-
-export const DEFAULT_FEATURED_CATEGORIES: FeaturedCategoryChip[] = [
-  { id: 'all', name: 'الكل', label: '🛒 الكل', emoji: '🛒' },
-  { id: 'offers', name: 'العروض', label: '🔥 العروض', emoji: '🔥', isOffersChip: true },
-  { id: 'dairy', name: 'ألبان وأجبان', label: '🧀 الألبان', emoji: '🧀' },
-  { id: 'dry', name: 'بقالة جافة', label: '🍚 البقوليات', emoji: '🍚' },
-  { id: 'oils', name: 'زيوت وسمن', label: '🫗 الزيوت', emoji: '🫗' },
-  { id: 'drinks', name: 'مشروبات وعصائر', label: '🧃 المشروبات', emoji: '🧃' },
-  { id: 'detergents', name: 'منظفات وعناية', label: '🧴 المنظفات', emoji: '🧴' },
-];
-
 export const DEFAULT_STOREFRONT_CONFIG: StorefrontConfigData = {
   storeName: 'وفرة ماركت - Wafra Market',
   isOpen: true,
@@ -97,20 +44,9 @@ export const DEFAULT_STOREFRONT_CONFIG: StorefrontConfigData = {
   pickupEnabled: true,
   pickupEta: '15 - 20 دقيقة',
   storePickupAddress: 'الفرع الرئيسي — وفرة ماركت',
-  r2PublicBaseUrl: 'https://pub-alamir-media.r2.dev',
-  banners: HERO_PROMO_BANNERS,
-  featuredCategories: DEFAULT_FEATURED_CATEGORIES,
-};
-
-const CLIENT_PROMO_RULES: Record<
-  string,
-  { discountPercent: number; offerBadge: string }
-> = {
-  '6221000001': { discountPercent: 15, offerBadge: 'خصم 15%' },
-  '6221000002': { discountPercent: 20, offerBadge: 'عرض اليوم 🔥' },
-  '6221000003': { discountPercent: 12, offerBadge: 'وفّر 12%' },
-  '6221000005': { discountPercent: 18, offerBadge: 'خصم 18%' },
-  '6221000008': { discountPercent: 15, offerBadge: 'عرض خاص' },
+  r2PublicBaseUrl: R2_PUBLIC_BASE_URL || undefined,
+  banners: [],
+  featuredCategories: [],
 };
 
 export function normalizeStorefrontProduct(raw: any): StorefrontProduct {
@@ -132,25 +68,6 @@ export function normalizeStorefrontProduct(raw: any): StorefrontProduct {
     };
   }
 
-  const rule = CLIENT_PROMO_RULES[raw.barcode];
-  if (rule) {
-    const originalPrice = Number(
-      (retailPrice / (1 - rule.discountPercent / 100)).toFixed(2)
-    );
-    return {
-      ...raw,
-      retailPrice,
-      originalPrice,
-      discountPercent: rule.discountPercent,
-      isOffer: true,
-      offerBadge: rule.offerBadge,
-      minStockAlert,
-      availableStock: availableQuantity,
-      availableQuantity,
-      inStock,
-    };
-  }
-
   return {
     ...raw,
     retailPrice,
@@ -164,180 +81,6 @@ export function normalizeStorefrontProduct(raw: any): StorefrontProduct {
     inStock,
   };
 }
-
-const FALLBACK_ONLINE_PRODUCTS: StorefrontProduct[] = [
-  {
-    id: 'prod-1',
-    barcode: '6221000001',
-    name: 'جهينة حليب كامل الدسم 1 لتر',
-    category: 'ألبان وأجبان',
-    description: 'حليب طبيعي كامل الدسم غني بالكالسيوم والفيتامينات',
-    weightUnit: '1 لتر',
-    retailPrice: 45.0,
-    originalPrice: 52.95,
-    discountPercent: 15,
-    isOffer: true,
-    offerBadge: 'خصم 15%',
-    imageUrls: 'https://pub-alamir-media.r2.dev/products/6221000001.webp',
-    minStockAlert: 10,
-    availableStock: 38,
-    availableQuantity: 38,
-    inStock: true,
-  },
-  {
-    id: 'prod-2',
-    barcode: '6221000002',
-    name: 'أرز الضحى مصري فاخر 1 كجم',
-    category: 'بقالة جافة',
-    description: 'أرز مصري نقي حبة عريضة درجة أولى ممتازة',
-    weightUnit: '1 كجم',
-    retailPrice: 36.0,
-    originalPrice: 45.0,
-    discountPercent: 20,
-    isOffer: true,
-    offerBadge: 'عرض اليوم 🔥',
-    imageUrls: 'https://pub-alamir-media.r2.dev/products/6221000002.webp',
-    minStockAlert: 15,
-    availableStock: 50,
-    availableQuantity: 50,
-    inStock: true,
-  },
-  {
-    id: 'prod-3',
-    barcode: '6221000003',
-    name: 'جبنة عبور لاند فيتا 500 جم',
-    category: 'ألبان وأجبان',
-    description: 'جبنة فيتا غنية المذاق محضرة من أجود أنواع الحليب',
-    weightUnit: '500 جم',
-    retailPrice: 42.0,
-    originalPrice: 47.75,
-    discountPercent: 12,
-    isOffer: true,
-    offerBadge: 'وفّر 12%',
-    imageUrls: 'https://pub-alamir-media.r2.dev/products/6221000003.webp',
-    minStockAlert: 10,
-    availableStock: 4,
-    availableQuantity: 4,
-    inStock: true,
-  },
-  {
-    id: 'prod-5',
-    barcode: '6221000005',
-    name: 'مكرونة الملكة خواتم 400 جم',
-    category: 'بقالة جافة',
-    description: 'مكرونة فاخرة من سميد القمح الصلب، سريعة التحضير',
-    weightUnit: '400 جم',
-    retailPrice: 14.5,
-    originalPrice: 17.7,
-    discountPercent: 18,
-    isOffer: true,
-    offerBadge: 'خصم 18%',
-    imageUrls: 'https://pub-alamir-media.r2.dev/products/6221000005.webp',
-    minStockAlert: 10,
-    availableStock: 65,
-    availableQuantity: 65,
-    inStock: true,
-  },
-  {
-    id: 'prod-6',
-    barcode: '6221000006',
-    name: 'شاي العروسة ناعم فاخر 250 جم',
-    category: 'مشروبات وعصائر',
-    description: 'شاي كيني فاخر سريع الذوبان بنكهة مصرية أصيلة',
-    weightUnit: '250 جم',
-    retailPrice: 58.0,
-    imageUrls: 'https://pub-alamir-media.r2.dev/products/6221000006.webp',
-    minStockAlert: 8,
-    availableStock: 28,
-    availableQuantity: 28,
-    inStock: true,
-  },
-  {
-    id: 'prod-7',
-    barcode: '6221000007',
-    name: 'زيت سلايت عباد الشمس نقي 750 مل',
-    category: 'زيوت وسمن',
-    description: 'زيت عباد شمس خفيف وصحي خالٍ من الكوليسترول',
-    weightUnit: '750 مل',
-    retailPrice: 72.0,
-    imageUrls: 'https://pub-alamir-media.r2.dev/products/6221000007.webp',
-    minStockAlert: 6,
-    availableStock: 19,
-    availableQuantity: 19,
-    inStock: true,
-  },
-  {
-    id: 'prod-8',
-    barcode: '6221000008',
-    name: 'عصير جهينة بيور برتقال 1 لتر',
-    category: 'مشروبات وعصائر',
-    description: 'عصير برتقال طبيعي 100% بدون سكر مضاف أو مواد حافظة',
-    weightUnit: '1 لتر',
-    retailPrice: 40.0,
-    originalPrice: 47.0,
-    discountPercent: 15,
-    isOffer: true,
-    offerBadge: 'عرض خاص',
-    imageUrls: 'https://pub-alamir-media.r2.dev/products/6221000008.webp',
-    minStockAlert: 6,
-    availableStock: 22,
-    availableQuantity: 22,
-    inStock: true,
-  },
-  {
-    id: 'prod-10',
-    barcode: '6221000010',
-    name: 'سائل تنظيف الأطباق فيري بالليمون 1 لتر',
-    category: 'منظفات وعناية',
-    description: 'قوة مضاعفة لإزالة الدهون الصعبة برائحة الليمون المنعشة',
-    weightUnit: '1 لتر',
-    retailPrice: 64.0,
-    imageUrls: 'https://pub-alamir-media.r2.dev/products/6221000010.webp',
-    minStockAlert: 5,
-    availableStock: 12,
-    availableQuantity: 12,
-    inStock: true,
-  },
-];
-
-const FALLBACK_CUSTOMERS: Record<string, PublicCustomerRecord> = {
-  '01000000001': {
-    id: 'cust-1',
-    customerCode: 'C-1001',
-    numericCustomerCode: 1001,
-    formattedCode: 'C-1001',
-    name: 'محمد علي (عميل مميز)',
-    displayName: 'محمد علي (عميل مميز)',
-    phone: '01000000001',
-    pointsBalance: 120,
-    totalPointsBalance: 120,
-    walletBalance: 15.5,
-  },
-  '01000000002': {
-    id: 'cust-2',
-    customerCode: 'C-1002',
-    numericCustomerCode: 1002,
-    formattedCode: 'C-1002',
-    name: 'سارة محمود',
-    displayName: 'سارة محمود',
-    phone: '01000000002',
-    pointsBalance: 60,
-    totalPointsBalance: 60,
-    walletBalance: 7.0,
-  },
-  '01000000003': {
-    id: 'cust-3',
-    customerCode: 'C-1003',
-    numericCustomerCode: 1003,
-    formattedCode: 'C-1003',
-    name: null,
-    displayName: 'عميل #1003',
-    phone: '01000000003',
-    pointsBalance: 80,
-    totalPointsBalance: 80,
-    walletBalance: 12.0,
-  },
-};
 
 export function resolveFallbackProductImage(product: StorefrontProduct): string {
   const name = product.name || '';
@@ -486,16 +229,9 @@ export async function fetchPublicProducts(): Promise<{
     // Offline fallback
   }
 
-  const normalizedFallback = FALLBACK_ONLINE_PRODUCTS.map(
-    normalizeStorefrontProduct
-  );
-  const categories = [
-    'الكل',
-    ...Array.from(new Set(normalizedFallback.map((p) => p.category))),
-  ];
   return {
-    products: normalizedFallback,
-    categories,
+    products: [],
+    categories: ['الكل'],
     source: 'fallback',
   };
 }
@@ -552,12 +288,11 @@ export async function lookupPublicCustomer(
     }
   }
 
-  const fallbackMatch = FALLBACK_CUSTOMERS[cleanPhone] || null;
   return {
-    success: true,
-    found: Boolean(fallbackMatch),
+    success: false,
+    found: false,
     loyaltySettings: DEFAULT_LOYALTY_SETTINGS,
-    data: fallbackMatch,
+    data: null,
     source: 'fallback',
   };
 }
@@ -686,7 +421,7 @@ export function calculateLoyaltyPreview(params: {
  */
 export async function submitPublicOrder(
   payload: CreatePublicOrderPayload,
-  fallbackContext?: {
+  _fallbackContext?: {
     cartProducts: Map<string, StorefrontProduct>;
     customer: PublicCustomerRecord | null;
     settings: LoyaltySettings;
@@ -711,7 +446,7 @@ export async function submitPublicOrder(
       };
     }
 
-    if (res.status >= 400 && res.status < 500 && json?.message) {
+    if (json?.message) {
       throw new Error(json.message);
     }
   } catch (err: unknown) {
@@ -725,83 +460,5 @@ export async function submitPublicOrder(
     }
   }
 
-  const cartProducts =
-    fallbackContext?.cartProducts ?? new Map<string, StorefrontProduct>();
-  const items = payload.items.map((item, idx) => {
-    const prod =
-      cartProducts.get(item.productId) ||
-      FALLBACK_ONLINE_PRODUCTS.find((p) => p.id === item.productId);
-    const unitPrice = prod ? prod.retailPrice : 0;
-    return {
-      id: `item-${idx + 1}`,
-      productId: item.productId,
-      productName: prod?.name || 'منتج وفرة ماركت',
-      barcode: prod?.barcode,
-      quantity: item.quantity,
-      unitPrice,
-      lineTotal: Number((unitPrice * item.quantity).toFixed(2)),
-    };
-  });
-
-  const subtotal = Number(
-    items.reduce((sum, i) => sum + i.lineTotal, 0).toFixed(2)
-  );
-  const preview = calculateLoyaltyPreview({
-    subtotal,
-    customer: fallbackContext?.customer ?? null,
-    settings: fallbackContext?.settings ?? DEFAULT_LOYALTY_SETTINGS,
-    redeemPoints: Boolean(payload.redeemPoints),
-    useWallet:
-      Boolean(payload.useWallet) || payload.paymentMethod === 'WALLET',
-  });
-
-  const seq = 1080 + Math.floor(Math.random() * 90);
-  const isPickup = payload.fulfillmentType === 'PICKUP';
-  return {
-    source: 'fallback',
-    data: {
-      id: `ord-local-${Date.now()}`,
-      orderNumber: `#ORD-${seq}`,
-      fulfillmentType: isPickup ? 'PICKUP' : 'DELIVERY',
-      customerId: fallbackContext?.customer?.id ?? null,
-      customerCode: fallbackContext?.customer?.numericCustomerCode ?? 1001,
-      customerFormattedCode:
-        fallbackContext?.customer?.formattedCode ?? null,
-      customerName:
-        payload.customerName?.trim() ||
-        fallbackContext?.customer?.displayName ||
-        'عميل أونلاين',
-      customerPhone: payload.customerPhone.trim(),
-      deliveryAddress: isPickup
-        ? payload.deliveryAddress?.trim() || 'استلام من الفرع — وفرة ماركت'
-        : (payload.deliveryAddress || '').trim(),
-      deliveryNotes: payload.deliveryNotes?.trim() || null,
-      estimatedDelivery: isPickup ? '15 - 20 دقيقة' : '30 - 45 دقيقة',
-      subtotal,
-      discountFromPoints: preview.discountFromPoints,
-      walletAmountUsed: preview.walletAmountUsed,
-      deliveryFee: 0,
-      totalAmount: preview.afterPointsTotal,
-      paidAmount: preview.netCashPayable,
-      cashDueOnDelivery: preview.netCashPayable,
-      pointsEarned: preview.pointsEarned,
-      pointsRedeemed: preview.pointsRedeemed,
-      customerPointsBalance: fallbackContext?.customer
-        ? fallbackContext.customer.pointsBalance -
-          preview.pointsRedeemed +
-          preview.pointsEarned
-        : preview.pointsEarned,
-      customerWalletBalance: fallbackContext?.customer
-        ? Number(
-            (
-              fallbackContext.customer.walletBalance - preview.walletAmountUsed
-            ).toFixed(2)
-          )
-        : 0,
-      currency: 'ج.م',
-      paymentMethod: payload.paymentMethod || 'CASH',
-      createdAt: new Date().toISOString(),
-      items,
-    },
-  };
+  throw new Error('تعذر الاتصال بالخادم حالياً، يرجى المحاولة مرة أخرى بعد قليل.');
 }
