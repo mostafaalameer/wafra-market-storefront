@@ -13,7 +13,8 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    const [setting, onlineProducts] = await Promise.all([
+    const now = new Date();
+    const [setting, onlineProducts, rawBundles] = await Promise.all([
       prisma.storefrontSetting
         .findUnique({ where: { id: 'default' } })
         .catch(() => null),
@@ -24,6 +25,30 @@ export async function GET() {
             category: true,
             batches: { where: { quantity: { gt: 0 } }, select: { quantity: true } },
           },
+        })
+        .catch(() => []),
+      prisma.bundleOffer
+        .findMany({
+          where: {
+            isActive: true,
+            startsAt: { lte: now },
+            endsAt: { gt: now },
+          },
+          include: {
+            items: {
+              include: {
+                product: {
+                  select: {
+                    id: true,
+                    name: true,
+                    barcode: true,
+                    retailPrice: true,
+                  },
+                },
+              },
+            },
+          },
+          orderBy: { updatedAt: 'desc' },
         })
         .catch(() => []),
     ]);
@@ -70,6 +95,35 @@ export async function GET() {
       DEFAULT_PAYMENT_METHODS
     );
 
+    const activeBundles = rawBundles
+      .map((b) => {
+        const items = b.items.map((it) => ({
+          id: it.id,
+          productId: it.productId,
+          quantity: Number(it.quantity),
+          productName: it.product?.name || '',
+          barcode: it.product?.barcode || '',
+          retailPrice: Number(it.product?.retailPrice || 0),
+        }));
+        const regularTotal = Number(
+          items.reduce((s, it) => s + it.retailPrice * it.quantity, 0).toFixed(2)
+        );
+        const bundlePrice = Number(b.bundlePrice);
+        return {
+          id: b.id,
+          title: b.title,
+          description: b.description ?? null,
+          bundlePrice,
+          regularTotal,
+          savingsAmount: Math.max(0, Number((regularTotal - bundlePrice).toFixed(2))),
+          startsAt: b.startsAt.toISOString(),
+          endsAt: b.endsAt.toISOString(),
+          isActive: Boolean(b.isActive),
+          items,
+        };
+      })
+      .filter((b) => b.items.length > 0 && b.bundlePrice > 0);
+
     return NextResponse.json({
       success: true,
       data: {
@@ -104,6 +158,7 @@ export async function GET() {
         featuredCategories: visibleCategories,
         paymentMethods,
         footerText: setting?.footerText || 'جميع الحقوق محفوظة © وفرة ماركت',
+        bundles: activeBundles,
       },
     });
   } catch (err) {

@@ -7,6 +7,7 @@ import {
   ArrowDown,
   ArrowUp,
   BadgePercent,
+  BookOpen,
   CheckCircle2,
   Download,
   ExternalLink,
@@ -40,8 +41,18 @@ import {
   formatWeightGrams,
   isWeighedProduct,
 } from '@/lib/weight';
+import { OffersMagazineStudio } from '@/components/admin/OffersMagazineStudio';
+import { BundleOffersAdminSection } from '@/components/admin/BundleOffersAdminSection';
+import { OffersAdminSection } from '@/components/admin/OffersAdminSection';
 
-type AdminTab = 'orders' | 'banners' | 'zones' | 'offers' | 'products' | 'settings';
+type AdminTab =
+  | 'orders'
+  | 'banners'
+  | 'zones'
+  | 'offers'
+  | 'magazine'
+  | 'products'
+  | 'settings';
 
 interface AdminUser {
   id: string;
@@ -304,14 +315,6 @@ export default function StorefrontAdminControlCenter() {
 
   // Offers
   const [offers, setOffers] = useState<AdminOfferItem[]>([]);
-  const [newOffer, setNewOffer] = useState({
-    productId: '',
-    title: 'عرض اليوم 🔥',
-    discountType: 'PERCENT' as 'PERCENT' | 'FIXED_PRICE',
-    discountPercent: '15',
-    offerPrice: '',
-    endsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16),
-  });
 
   const flash = useCallback((type: 'ok' | 'err', text: string) => {
     setNotice({ type, text });
@@ -320,8 +323,25 @@ export default function StorefrontAdminControlCenter() {
     }, 4500);
   }, []);
 
-  // 1. Check Admin Auth Session
+  // 1. Check Admin Auth Session & optional ?tab=... deep link
   useEffect(() => {
+    try {
+      const tabParam = new URLSearchParams(window.location.search).get('tab');
+      const allowedTabs: AdminTab[] = [
+        'orders',
+        'banners',
+        'zones',
+        'offers',
+        'magazine',
+        'products',
+        'settings',
+      ];
+      if (tabParam && allowedTabs.includes(tabParam as AdminTab)) {
+        setActiveTab(tabParam as AdminTab);
+      }
+    } catch {
+      // Ignore invalid URL query
+    }
     fetch('/api/admin/auth/me', { cache: 'no-store' })
       .then(async (res) => {
         if (res.ok) {
@@ -396,6 +416,12 @@ export default function StorefrontAdminControlCenter() {
     const t = window.setInterval(() => void loadOrders(true), 10000);
     return () => window.clearInterval(t);
   }, [adminUser, activeTab, loadOrders]);
+
+  // Refresh offers whenever opening the Facebook Offers Magazine Studio tab
+  useEffect(() => {
+    if (!adminUser || activeTab !== 'magazine') return;
+    void loadOffers();
+  }, [adminUser, activeTab, loadOffers]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -651,32 +677,6 @@ export default function StorefrontAdminControlCenter() {
     }
   };
 
-  const handleCreateOffer = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = await fetch('/api/admin/offers', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        productId: newOffer.productId,
-        title: newOffer.title,
-        discountType: newOffer.discountType,
-        discountPercent:
-          newOffer.discountType === 'PERCENT' ? Number(newOffer.discountPercent) : undefined,
-        offerPrice:
-          newOffer.discountType === 'FIXED_PRICE' ? Number(newOffer.offerPrice) : undefined,
-        endsAt: new Date(newOffer.endsAt).toISOString(),
-      }),
-    });
-    const j = await res.json();
-    if (res.ok) {
-      flash('ok', j.message || 'تم نشر العرض بنجاح');
-      setNewOffer((prev) => ({ ...prev, productId: '' }));
-      await loadOffers();
-    } else {
-      flash('err', j.message || 'تعذر إنشاء العرض');
-    }
-  };
-
   const filteredProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase();
     return products.filter((p) => {
@@ -848,6 +848,7 @@ export default function StorefrontAdminControlCenter() {
             { id: 'banners' as AdminTab, label: 'البنرات والعروض المرئية', icon: Sparkles },
             { id: 'zones' as AdminTab, label: 'الأقسام ومناطق التوصيل', icon: MapPin },
             { id: 'offers' as AdminTab, label: `العروض (${offers.length})`, icon: BadgePercent },
+            { id: 'magazine' as AdminTab, label: 'مجلة العروض (فيسبوك)', icon: BookOpen },
             { id: 'products' as AdminTab, label: `المنتجات وصور R2 (${products.length})`, icon: Package },
             { id: 'settings' as AdminTab, label: 'الهوية والمظهر والإعدادات', icon: Palette },
           ].map((tab) => {
@@ -1647,147 +1648,14 @@ export default function StorefrontAdminControlCenter() {
         {/* ==================== TAB 4: LIVE OFFERS MANAGER ==================== */}
         {activeTab === 'offers' && (
           <div className="space-y-4">
-            <form
-              onSubmit={handleCreateOffer}
-              className="bg-brand-surface border border-brand-border rounded-2xl p-4 space-y-3"
-            >
-              <h2 className="text-sm font-black">إنشاء عرض تخفيض مباشر على المتجر</h2>
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-2.5">
-                <select
-                  required
-                  value={newOffer.productId}
-                  onChange={(e) => setNewOffer({ ...newOffer, productId: e.target.value })}
-                  className={`${inputCls} md:col-span-2`}
-                >
-                  <option value="">-- اختر الصنف --</option>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({p.retailPrice.toFixed(2)} ج.م)
-                    </option>
-                  ))}
-                </select>
-                <input
-                  className={inputCls}
-                  placeholder="عنوان الشارة (مثل: خصم 15%)"
-                  value={newOffer.title}
-                  onChange={(e) => setNewOffer({ ...newOffer, title: e.target.value })}
-                />
-                <div className="flex gap-1.5">
-                  <select
-                    className={`${inputCls} w-28`}
-                    value={newOffer.discountType}
-                    onChange={(e) =>
-                      setNewOffer({
-                        ...newOffer,
-                        discountType: e.target.value as 'PERCENT' | 'FIXED_PRICE',
-                      })
-                    }
-                  >
-                    <option value="PERCENT">نسبة %</option>
-                    <option value="FIXED_PRICE">سعر ثابت</option>
-                  </select>
-                  {newOffer.discountType === 'PERCENT' ? (
-                    <input
-                      type="number"
-                      min="1"
-                      max="99"
-                      required
-                      placeholder="%"
-                      className={inputCls}
-                      value={newOffer.discountPercent}
-                      onChange={(e) =>
-                        setNewOffer({ ...newOffer, discountPercent: e.target.value })
-                      }
-                    />
-                  ) : (
-                    <input
-                      type="number"
-                      min="0.5"
-                      step="0.5"
-                      required
-                      placeholder="السعر"
-                      className={inputCls}
-                      value={newOffer.offerPrice}
-                      onChange={(e) =>
-                        setNewOffer({ ...newOffer, offerPrice: e.target.value })
-                      }
-                    />
-                  )}
-                </div>
-                <input
-                  type="datetime-local"
-                  required
-                  className={inputCls}
-                  value={newOffer.endsAt}
-                  onChange={(e) => setNewOffer({ ...newOffer, endsAt: e.target.value })}
-                />
-              </div>
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-xl brand-cta-gradient text-xs font-black inline-flex items-center gap-1.5"
-              >
-                <Plus className="w-4 h-4" />
-                نشر العرض الآن
-              </button>
-            </form>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {offers.map((o) => {
-                const expired = new Date(o.endsAt) < new Date();
-                return (
-                  <div
-                    key={o.id}
-                    className="bg-brand-surface border border-brand-border rounded-2xl p-3.5 flex items-center justify-between gap-3"
-                  >
-                    <div className="space-y-0.5 min-w-0">
-                      <p className="text-xs font-black truncate">{o.productName}</p>
-                      <p className="text-[11px] text-brand-tangerine font-bold">
-                        {o.title} •{' '}
-                        {o.discountType === 'PERCENT'
-                          ? `خصم ${o.discountPercent}%`
-                          : `سعر العرض ${o.offerPrice} ج.م (بدلاً من ${o.regularPrice})`}
-                      </p>
-                      <p className="text-[10px] text-brand-muted">
-                        ينتهي: {new Date(o.endsAt).toLocaleString('ar-EG')} {expired ? '(منتهي)' : ''}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await fetch('/api/admin/offers', {
-                            method: 'PATCH',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ id: o.id, isActive: !o.isActive }),
-                          });
-                          await loadOffers();
-                        }}
-                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border ${
-                          o.isActive
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                            : 'bg-brand-black border-brand-border text-brand-muted'
-                        }`}
-                      >
-                        {o.isActive ? 'نشط' : 'موقوف'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await fetch(`/api/admin/offers?id=${encodeURIComponent(o.id)}`, {
-                            method: 'DELETE',
-                          });
-                          flash('ok', 'تم حذف العرض');
-                          await loadOffers();
-                        }}
-                        className="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <OffersAdminSection
+              products={products}
+              offers={offers}
+              onReloadOffers={loadOffers}
+              onNotice={flash}
+              onOpenMagazine={() => setActiveTab('magazine')}
+            />
+            <BundleOffersAdminSection products={products} onNotice={flash} />
           </div>
         )}
 
@@ -2647,6 +2515,28 @@ export default function StorefrontAdminControlCenter() {
               حفظ جميع إعدادات المتجر ونشرها فوراً
             </button>
           </form>
+        )}
+
+        {/* ==================== TAB 7: FACEBOOK OFFERS MAGAZINE STUDIO ==================== */}
+        {activeTab === 'magazine' && (
+          <OffersMagazineStudio
+            products={products}
+            offers={offers}
+            settings={settings}
+            onRefreshOffers={async () => {
+              await Promise.all([loadOffers(), loadProductsAndR2(false)]);
+            }}
+            onProductImageUploaded={(productId, imageUrl) => {
+              setProducts((prev) =>
+                prev.map((p) =>
+                  p.id === productId
+                    ? { ...p, imageUrl, hasIndexedR2Image: true }
+                    : p
+                )
+              );
+            }}
+            onNotice={flash}
+          />
         )}
       </main>
     </div>

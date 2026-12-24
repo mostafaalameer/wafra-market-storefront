@@ -17,6 +17,7 @@ import {
   safeJsonParse,
 } from '@/lib/server/cmsDefaults';
 import { isWeighedProduct } from '@/lib/weight';
+import { evaluateStorefrontBundles } from '@/lib/bundles';
 
 export const dynamic = 'force-dynamic';
 
@@ -363,6 +364,67 @@ export async function POST(req: NextRequest) {
         }
 
         orderSubtotal = roundMoney(orderSubtotal);
+
+        // Apply active promotional bundle/combo offers server-side
+        const rawActiveBundles = await tx.bundleOffer
+          .findMany({
+            where: {
+              isActive: true,
+              startsAt: { lte: nowForOffers },
+              endsAt: { gt: nowForOffers },
+            },
+            include: { items: true },
+          })
+          .catch(() => []);
+
+        if (rawActiveBundles.length > 0 && orderItemsToCreate.length > 0) {
+          const normalizedBundles = rawActiveBundles.map((b) => ({
+            id: b.id,
+            title: b.title,
+            description: b.description ?? null,
+            bundlePrice: Number(b.bundlePrice),
+            startsAt: b.startsAt.toISOString(),
+            endsAt: b.endsAt.toISOString(),
+            isActive: Boolean(b.isActive),
+            items: b.items.map((it) => ({
+              id: it.id,
+              productId: it.productId,
+              quantity: Number(it.quantity),
+            })),
+          }));
+
+          const bundleEval = evaluateStorefrontBundles(
+            orderItemsToCreate.map((it) => ({
+              productId: it.productId,
+              quantity: it.quantity,
+              unitPrice: Number(it.unitPrice),
+            })),
+            normalizedBundles,
+            nowForOffers
+          );
+
+          if (bundleEval.totalBundleDiscount > 0) {
+            const valueByProduct = new Map<string, number>();
+            for (const it of orderItemsToCreate) {
+              valueByProduct.set(
+                it.productId,
+                (valueByProduct.get(it.productId) || 0) + it.quantity * Number(it.unitPrice)
+              );
+            }
+            for (const it of orderItemsToCreate) {
+              const disc = bundleEval.productDiscountMap[it.productId] || 0;
+              const totVal = valueByProduct.get(it.productId) || 0;
+              const origUnit = Number(it.unitPrice);
+              if (disc > 0 && totVal > 0 && it.quantity > 0) {
+                const lineOrig = origUnit * it.quantity;
+                const lineDisc = (lineOrig / totVal) * disc;
+                const nextUnit = Math.max(0.01, roundMoney((lineOrig - lineDisc) / it.quantity));
+                it.unitPrice = new Prisma.Decimal(nextUnit.toFixed(2));
+              }
+            }
+            orderSubtotal = bundleEval.discountedSubtotal;
+          }
+        }
 
         if (minOrderAmount > 0 && orderSubtotal < minOrderAmount) {
           throw new Error(`MIN_ORDER_AMOUNT:${minOrderAmount.toFixed(2)}`);

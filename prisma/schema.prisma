@@ -155,6 +155,7 @@ model Product {
   batches           ProductBatch[]
   orderItems        OrderItem[]
   storefrontOffers  StorefrontOffer[]
+  bundleOfferItems  BundleOfferItem[]
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 
@@ -301,6 +302,34 @@ model StorefrontOffer {
 
   @@index([productId])
   @@index([isActive, endsAt])
+}
+
+model BundleOffer {
+  id          String            @id @default(uuid())
+  title       String
+  description String?
+  bundlePrice Decimal           @db.Decimal(10, 2)
+  startsAt    DateTime          @default(now())
+  endsAt      DateTime
+  isActive    Boolean           @default(true)
+  items       BundleOfferItem[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([isActive, endsAt])
+}
+
+model BundleOfferItem {
+  id            String      @id @default(uuid())
+  bundleOfferId String
+  bundleOffer   BundleOffer @relation(fields: [bundleOfferId], references: [id], onDelete: Cascade)
+  productId     String
+  product       Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity      Float       @default(1)
+
+  @@unique([bundleOfferId, productId])
+  @@index([bundleOfferId])
+  @@index([productId])
 }
 
 model OrderItem {

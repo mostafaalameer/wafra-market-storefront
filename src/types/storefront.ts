@@ -1,3 +1,6 @@
+import type { StorefrontBundleOffer } from '@/lib/bundles';
+export type { StorefrontBundleOffer, StorefrontBundleItem } from '@/lib/bundles';
+
 export type MobileNavTab = 'home' | 'offers' | 'orders' | 'wallet';
 
 export type FulfillmentType = 'DELIVERY' | 'PICKUP';
@@ -104,6 +107,7 @@ export interface StorefrontConfigData {
   featuredCategories: FeaturedCategoryChip[];
   paymentMethods?: { cash: boolean; wallet: boolean; card: boolean };
   footerText?: string;
+  bundles?: StorefrontBundleOffer[];
 }
 
 export interface CartItem {

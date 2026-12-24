@@ -24,6 +24,7 @@ import {
   FulfillmentType,
   HeroPromoBanner,
   MobileNavTab,
+  StorefrontBundleOffer,
   StorefrontConfigData,
   StorefrontProduct,
 } from '@/types/storefront';
@@ -618,6 +619,50 @@ export function StorefrontAppClient({
           .toFixed(2)
       ),
     [cart]
+  );
+
+  const handleAddBundleToCart = useCallback(
+    (bundle: StorefrontBundleOffer) => {
+      const prodById = new Map(products.map((p) => [p.id, p]));
+      const missing: string[] = [];
+      const toAdd: Array<{ product: StorefrontProduct; quantity: number }> = [];
+
+      for (const bItem of bundle.items) {
+        const prod = prodById.get(bItem.productId);
+        const maxStock = Number(prod?.availableStock ?? prod?.availableQuantity ?? 0);
+        if (!prod || !prod.inStock || maxStock < bItem.quantity) {
+          missing.push(bItem.productName || 'منتج');
+          continue;
+        }
+        toAdd.push({ product: prod, quantity: bItem.quantity });
+      }
+      if (missing.length > 0 || toAdd.length === 0) return;
+
+      setCart((prev) => {
+        const next = [...prev];
+        for (const entry of toAdd) {
+          const maxStock = Number(
+            entry.product.availableStock ?? entry.product.availableQuantity ?? 0
+          );
+          const idx = next.findIndex((i) => i.product.id === entry.product.id);
+          if (idx > -1) {
+            next[idx] = {
+              ...next[idx],
+              product: entry.product,
+              quantity: Math.min(maxStock, next[idx].quantity + entry.quantity),
+            };
+          } else {
+            next.push({
+              product: entry.product,
+              quantity: Math.min(maxStock, entry.quantity),
+            });
+          }
+        }
+        return next;
+      });
+      setIsCheckoutOpen(true);
+    },
+    [products]
   );
 
   const handleAddToCart = useCallback((product: StorefrontProduct) => {
@@ -1265,6 +1310,80 @@ export function StorefrontAppClient({
                     </div>
                   ) : (
                   <>
+                    {/* Showcase 0: Promotional Bundles / Combo Packs */}
+                    {Array.isArray(storeConfig.bundles) && storeConfig.bundles.length > 0 && (
+                      <section aria-label="عروض التوفير المجمّعة" className="space-y-2.5">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="w-1.5 h-4 rounded-full inline-block bg-brand-primary"
+                            aria-hidden="true"
+                          />
+                          <h2 className="text-sm font-black text-brand-white">
+                            🎁 عروض التوفير المجمّعة (الباكدجات)
+                          </h2>
+                        </div>
+                        <div className="flex gap-3 overflow-x-auto pb-1 no-scrollbar">
+                          {storeConfig.bundles.map((bundle) => {
+                            const regularTotal =
+                              bundle.regularTotal ??
+                              bundle.items.reduce(
+                                (s, it) => s + Number(it.retailPrice || 0) * it.quantity,
+                                0
+                              );
+                            const savings = Math.max(0, regularTotal - bundle.bundlePrice);
+                            return (
+                              <div
+                                key={bundle.id}
+                                className="min-w-[260px] max-w-[290px] shrink-0 rounded-2xl bg-brand-surface border border-brand-primary/40 p-3.5 shadow-sm flex flex-col justify-between gap-2.5"
+                              >
+                                <div className="space-y-1.5">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <h3 className="text-xs font-black text-brand-white leading-snug">
+                                      {bundle.title}
+                                    </h3>
+                                    {savings > 0 && (
+                                      <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        وفّر {savings.toFixed(0)} ج.م
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex flex-wrap gap-1">
+                                    {bundle.items.map((it) => (
+                                      <span
+                                        key={it.productId}
+                                        className="px-2 py-0.5 rounded-lg bg-brand-black border border-brand-border text-[10px] font-bold text-brand-muted"
+                                      >
+                                        {it.quantity}× {it.productName || 'صنف'}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                                <div className="flex items-center justify-between gap-2 pt-2 border-t border-brand-border">
+                                  <div>
+                                    <div className="text-sm font-black text-brand-highlight">
+                                      {bundle.bundlePrice.toFixed(2)} ج.م
+                                    </div>
+                                    {regularTotal > bundle.bundlePrice && (
+                                      <div className="text-[10px] text-brand-muted line-through">
+                                        {regularTotal.toFixed(2)} ج.م
+                                      </div>
+                                    )}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAddBundleToCart(bundle)}
+                                    className="px-3 py-1.5 rounded-xl brand-cta-gradient text-[11px] font-black"
+                                  >
+                                    أضف العرض للسلة
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    )}
+
                     {/* Showcase 1: "عروض هذا الأسبوع" (2 rows × 2 cols = 4 cards) */}
                     {weeklyOffersProducts.length > 0 && (
                       <section aria-label="عروض هذا الأسبوع" className="space-y-2.5">
@@ -1699,6 +1818,7 @@ export function StorefrontAppClient({
           isOpen={isCheckoutOpen}
           onClose={handleCloseCheckout}
           cart={cart}
+          activeBundles={storeConfig.bundles || []}
           deliveryFee={effectiveDeliveryFee}
           deliveryZoneId={activeDeliveryZone?.id}
           minOrderAmount={storeConfig.minOrderAmount ?? 0}

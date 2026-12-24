@@ -24,8 +24,10 @@ import {
   FulfillmentType,
   LoyaltySettings,
   PublicCustomerRecord,
+  StorefrontBundleOffer,
   StorefrontProduct,
 } from '@/types/storefront';
+import { evaluateStorefrontBundles } from '@/lib/bundles';
 import {
   calculateLoyaltyPreview,
   DEFAULT_LOYALTY_SETTINGS,
@@ -41,6 +43,7 @@ interface CartDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   cart: CartItem[];
+  activeBundles?: StorefrontBundleOffer[];
   deliveryFee?: number;
   deliveryZoneId?: string;
   minOrderAmount?: number;
@@ -63,6 +66,7 @@ export function CartDrawer({
   isOpen,
   onClose,
   cart,
+  activeBundles = [],
   deliveryFee = 0,
   deliveryZoneId,
   minOrderAmount = 0,
@@ -246,11 +250,16 @@ export function CartDrawer({
     return () => clearTimeout(timer);
   }, [customerPhone]);
 
-  const subtotal = Number(
-    cart
-      .reduce((sum, item) => sum + item.product.retailPrice * item.quantity, 0)
-      .toFixed(2)
+  const bundleEval = evaluateStorefrontBundles(
+    cart.map((item) => ({
+      productId: item.product.id,
+      quantity: item.quantity,
+      unitPrice: item.product.retailPrice,
+    })),
+    activeBundles
   );
+  const rawSubtotal = bundleEval.originalSubtotal;
+  const subtotal = bundleEval.discountedSubtotal;
 
   const effectiveUseWallet =
     Boolean(matchedCustomer && matchedCustomer.walletBalance > 0) &&
@@ -974,8 +983,32 @@ export function CartDrawer({
                 <div className="rounded-2xl bg-brand-black border border-brand-border text-brand-white p-3.5 space-y-1.5 text-xs">
                   <div className="flex justify-between text-brand-muted">
                     <span>المجموع الفرعي</span>
-                    <span className="font-bold text-brand-white">{subtotal.toFixed(2)} ج.م</span>
+                    <span className="font-bold text-brand-white">{rawSubtotal.toFixed(2)} ج.م</span>
                   </div>
+                  {bundleEval.appliedBundles.length > 0 && (
+                    <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-2.5 py-2 space-y-1">
+                      {bundleEval.appliedBundles.map((b) => (
+                        <div
+                          key={b.bundleId}
+                          className="flex items-center justify-between text-[11px] font-black text-emerald-800"
+                        >
+                          <span className="truncate">
+                            🎁 {b.title}
+                            {b.setsMatched > 1 ? ` × ${b.setsMatched}` : ''} (بسعر{' '}
+                            {b.bundlePrice.toFixed(2)} ج.م)
+                          </span>
+                          <span className="shrink-0 mr-2">-{b.totalSavings.toFixed(2)} ج.م</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {bundleEval.nearHints.length > 0 && (
+                    <div className="rounded-xl bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[11px] font-bold text-amber-800">
+                      💡 أضف {bundleEval.nearHints[0].missingSummary} للحصول على عرض «
+                      {bundleEval.nearHints[0].title}» بسعر{' '}
+                      {bundleEval.nearHints[0].bundlePrice.toFixed(2)} ج.م
+                    </div>
+                  )}
                   <div className="flex justify-between text-brand-muted">
                     <span>{isPickup ? 'الاستلام من الفرع' : 'رسوم التوصيل'}</span>
                     <span
